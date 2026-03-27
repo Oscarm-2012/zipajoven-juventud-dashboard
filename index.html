@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZipaJoven · Sistema de Diagnóstico</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1e2430;
+    --border: #2a3240;
+    --accent: #e8b84b;
+    --accent2: #4bc8e8;
+    --accent3: #e8604b;
+    --accent4: #6de86b;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #4a5568;
+    --serif: 'DM Serif Display', serif;
+    --sans: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 20px; color: #0d1117; font-weight: 700;
+  }
+  .header-title { font-family: var(--serif); font-size: 22px; color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px; font-family: var(--mono); }
+  .header-badge {
+    background: rgba(232,184,75,0.12); border: 1px solid rgba(232,184,75,0.3);
+    color: var(--accent); padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-family: var(--mono);
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; gap: 4px;
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 14px 20px; font-size: 13px; font-weight: 500; color: var(--text2);
+    cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+    transition: all 0.2s; background: none; border-top: none; border-left: none; border-right: none;
+    font-family: var(--sans);
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* LAYOUT */
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* GRID SYSTEMS */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .grid-21 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 24px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .card-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text2); font-family: var(--mono); margin-bottom: 8px;
+  }
+  .card-value { font-family: var(--serif); font-size: 36px; color: var(--text); line-height: 1; }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 6px; line-height: 1.4; }
+  .card-accent-yellow { border-left: 3px solid var(--accent); }
+  .card-accent-blue { border-left: 3px solid var(--accent2); }
+  .card-accent-red { border-left: 3px solid var(--accent3); }
+  .card-accent-green { border-left: 3px solid var(--accent4); }
+
+  /* SECTION HEADER */
+  .section-hdr { margin-bottom: 24px; }
+  .section-hdr h2 { font-family: var(--serif); font-size: 28px; color: var(--text); margin-bottom: 6px; }
+  .section-hdr p { font-size: 14px; color: var(--text2); line-height: 1.6; max-width: 700px; }
+
+  /* CHART CONTAINER */
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap-sm { position: relative; height: 180px; }
+  .chart-wrap-lg { position: relative; height: 320px; }
+  .chart-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+
+  /* INSIGHT BLOCKS */
+  .insight-block {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px; margin-bottom: 12px;
+  }
+  .insight-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .insight-icon { font-size: 18px; }
+  .insight-type { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; font-family: var(--mono); }
+  .insight-type.hallazgo { color: var(--accent2); }
+  .insight-type.alerta { color: var(--accent3); }
+  .insight-type.oportunidad { color: var(--accent4); }
+  .insight-type.estructural { color: var(--accent); }
+  .insight-text { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+
+  /* RANKING BARS */
+  .rank-item { margin-bottom: 14px; }
+  .rank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .rank-label { font-size: 13px; color: var(--text); }
+  .rank-val { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+  .rank-bar-bg { background: var(--border); border-radius: 4px; height: 6px; }
+  .rank-bar-fill { border-radius: 4px; height: 6px; transition: width 0.8s ease; }
+
+  /* ALERT BADGE */
+  .alert-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 11px; font-family: var(--mono); font-weight: 500; margin-bottom: 10px;
+  }
+  .badge-red { background: rgba(232,96,75,0.15); color: var(--accent3); border: 1px solid rgba(232,96,75,0.3); }
+  .badge-yellow { background: rgba(232,184,75,0.15); color: var(--accent); border: 1px solid rgba(232,184,75,0.3); }
+  .badge-blue { background: rgba(75,200,232,0.15); color: var(--accent2); border: 1px solid rgba(75,200,232,0.3); }
+  .badge-green { background: rgba(109,232,107,0.15); color: var(--accent4); border: 1px solid rgba(109,232,107,0.3); }
+
+  /* COMPARISON TABLE */
+  .comp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .comp-table th { text-align: left; padding: 10px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); font-family: var(--mono); border-bottom: 1px solid var(--border); font-weight: 400; }
+  .comp-table td { padding: 10px 12px; border-bottom: 1px solid rgba(42,50,64,0.5); vertical-align: middle; }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .delta-pill { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 11px; font-family: var(--mono); }
+  .delta-pos { background: rgba(109,232,107,0.12); color: var(--accent4); }
+  .delta-neg { background: rgba(232,96,75,0.12); color: var(--accent3); }
+  .delta-neu { background: rgba(139,148,158,0.12); color: var(--text2); }
+
+  /* PILL TAGS */
+  .pill-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pill { padding: 5px 12px; border-radius: 20px; font-size: 12px; background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 24px;
+    padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 11px; color: var(--text2); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; }
+  .filter-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+    font-family: var(--sans); transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: rgba(232,184,75,0.12); border-color: var(--accent); color: var(--accent); }
+
+  /* GAUGE */
+  .gauge-wrap { text-align: center; padding: 10px 0; }
+  .gauge-num { font-family: var(--serif); font-size: 48px; line-height: 1; }
+  .gauge-label { font-size: 12px; color: var(--text2); margin-top: 6px; }
+  .gauge-sub { font-size: 11px; color: var(--text3); margin-top: 3px; font-family: var(--mono); }
+
+  /* SCROLL FIX */
+  .overflow-scroll { overflow-x: auto; }
+
+  /* PRIORITY MATRIX */
+  .priority-item {
+    display: flex; align-items: center; gap: 14px; padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .priority-item:last-child { border-bottom: none; }
+  .priority-rank { font-family: var(--serif); font-size: 28px; color: var(--text3); min-width: 36px; }
+  .priority-info { flex: 1; }
+  .priority-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .priority-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+  .priority-score { text-align: right; min-width: 60px; }
+  .priority-score-num { font-family: var(--mono); font-size: 18px; color: var(--accent); }
+  .priority-score-label { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .mb4 { margin-bottom: 4px; }
+  .mb8 { margin-bottom: 8px; }
+  .mb16 { margin-bottom: 16px; }
+
+  /* ORIENTATION CARD */
+  .orient-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; margin-bottom: 12px;
+  }
+  .orient-num { font-family: var(--serif); font-size: 40px; color: var(--border); line-height: 1; float: right; margin-left: 10px; }
+  .orient-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; font-family: var(--mono); color: var(--accent); margin-bottom: 6px; }
+  .orient-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .orient-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .orient-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .orient-pill { padding: 3px 10px; border-radius: 10px; font-size: 11px; background: rgba(232,184,75,0.08); border: 1px solid rgba(232,184,75,0.2); color: var(--accent); }
+
+  @media (max-width: 768px) {
+    .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; }
+    .grid-2, .grid-21, .grid-12 { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+    .header { padding: 14px 16px; }
+    .nav-tabs { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark">Z</div>
+    <div>
+      <div class="header-title">ZipaJoven · Sistema de Diagnóstico</div>
+      <div class="header-sub">Política Pública de Juventudes · Zipaquirá 2025–2035</div>
+    </div>
+  </div>
+  <div class="header-badge">n=138 · Colegios · Muestra parcial</div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('perfil')">① Perfil</button>
+  <button class="nav-tab" onclick="showSection('capacidades')">② Capacidades</button>
+  <button class="nav-tab" onclick="showSection('salud')">③ Salud Mental</button>
+  <button class="nav-tab" onclick="showSection('participacion')">④ Participación</button>
+  <button class="nav-tab" onclick="showSection('seguridad')">⑤ Seguridad</button>
+  <button class="nav-tab" onclick="showSection('brechas')">⑥ Brechas</button>
+  <button class="nav-tab" onclick="showSection('priorizacion')">⑦ Priorización</button>
+  <button class="nav-tab" onclick="showSection('orientacion')">⑧ Orientación</button>
+</div>
+
+<div class="main">
+
+<!-- ① PERFIL -->
+<div id="sec-perfil" class="section active">
+  <div class="section-hdr">
+    <h2>Perfil de la población</h2>
+    <p>¿Qué tipo de juventud respondió? ¿Qué implica eso para la política pública?</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="card card-accent-yellow">
+      <div class="card-title">Respuestas válidas</div>
+      <div class="card-value">138</div>
+      <div class="card-sub">De 144 registros totales · 95.8% tasa de aceptación</div>
+    </div>
+    <div class="card card-accent-blue">
+      <div class="card-title">Edad promedio</div>
+      <div class="card-value">15.1</div>
+      <div class="card-sub">Rango: 12–18 años · Mediana 15</div>
+    </div>
+    <div class="card card-accent-green">
+      <div class="card-title">Zona urbana</div>
+      <div class="card-value">79%</div>
+      <div class="card-sub">13% rural · 8% entre ambas</div>
+    </div>
+    <div class="card card-accent-red">
+      <div class="card-title">Solo estudia</div>
+      <div class="card-value">70%</div>
+      <div class="card-sub">25% estudia y trabaja · 5% otra situación</div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="chart-label">Distribución por género</div>
+      <div class="chart-wrap-sm"><canvas id="chartGenero"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Grupos de edad</div>
+      <div class="chart-wrap-sm"><canvas id="chartEdad"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Ocupación principal</div>
+      <div class="chart-wrap-sm"><canvas id="chartOcup"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Situación de vivienda</div>
+      <div class="chart-wrap"><canvas id="chartVivienda"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Identificación con Zipaquirá como lugar de vida</div>
+      <div class="chart-wrap"><canvas id="chartIdent"></canvas></div>
+      <div class="card-sub" style="margin-top:12px">Solo el <strong style="color:var(--accent)">8%</strong> se siente <em>muy identificado/a</em>. El 72% responde "normal", lo que puede indicar ambivalencia territorial.</div>
+    </div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🔍</span><span class="insight-type estructural">Perfil diagnóstico</span></div>
+    <div class="insight-text">La muestra captura una juventud escolarizada, principalmente urbana (79%), concentrada en edades tempranas (14–15 años, 60%), con alta dependencia económica familiar (80% vive con familia sin ingresos propios). Esta composición representa la juventud en formación, no la inserción laboral ni la autonomía. <strong>La política pública no puede asumir que este perfil representa a toda la juventud de Zipaquirá</strong>: los jóvenes de 18–28 años, los no escolarizados y la población rural están subrepresentados. Se requiere una segunda fase de levantamiento.</div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">⚠️</span><span class="insight-type alerta">Alerta de política</span></div>
+    <div class="insight-text">El 20% de los jóvenes reporta vivir en <em>unión libre o casado/a</em>, cifra inusualmente alta para el rango de edad (12–18). Esto puede indicar situaciones de vulnerabilidad familiar, embarazo adolescente o núcleos monoparentales. Este dato merece atención diferencial en los ejes de salud sexual, bienestar familiar y autonomía.</div>
+  </div>
+</div>
+
+<!-- ② CAPACIDADES -->
+<div id="sec-capacidades" class="section">
+  <div class="section-hdr">
+    <h2>Capacidades y oportunidades</h2>
+    <p>¿Dónde están las restricciones reales al desarrollo juvenil? Enfoque de capacidades (Sen): qué tan libre es el joven para ser y hacer lo que valora.</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="card card-accent-red">
+      <div class="card-title">Mayor restricción</div>
+      <div class="card-value" style="font-size:22px; padding-top:4px;">Salud<br>física/mental</div>
+      <div class="card-sub">Promedio de limitación: 2.93/5</div>
+    </div>
+    <div class="card card-accent-yellow">
+      <div class="card-title">2da restricción</div>
+      <div class="card-value" style="font-size:22px; padding-top:4px;">Apoyo<br>familiar</div>
+      <div class="card-sub">Promedio de limitación: 2.84/5</div>
+    </div>
+    <div class="card card-accent-blue">
+      <div class="card-title">3ra restricción</div>
+      <div class="card-value" style="font-size:22px; padding-top:4px;">Internet y<br>tecnología</div>
+      <div class="card-sub">Promedio de limitación: 2.76/5</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Barrera empleo</div>
+      <div class="card-value" style="font-size:20px; padding-top:4px;">Falta de<br>experiencia</div>
+      <div class="card-sub">Barrera más citada para empleo digno</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Intensidad de restricciones de capacidad (1=nada, 5=totalmente)</div>
+      <div class="chart-wrap-lg"><canvas id="chartCap"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Apoyo necesario para mejorar situación laboral</div>
+      <div class="chart-wrap-lg"><canvas id="chartApoyo"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">¿Lo que estudias es útil para el mercado de Zipaquirá?</div>
+      <div class="chart-wrap"><canvas id="chartUtil"></canvas></div>
+      <div class="card-sub" style="margin-top:10px">La desconexión entre formación y mercado local es una señal de <em>privación de capacidad convertiva</em>: el joven tiene educación pero no puede convertirla en oportunidad.</div>
+    </div>
+    <div class="card">
+      <div class="chart-label">¿Existen estrategias institucionales de apoyo?</div>
+      <div class="chart-wrap"><canvas id="chartInst"></canvas></div>
+      <div class="card-sub" style="margin-top:10px">La baja percepción de apoyo institucional indica un <em>vacío de política pública percibida</em>, independientemente de si los programas existen.</div>
+    </div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🔴</span><span class="insight-type alerta">Problema estructural</span></div>
+    <div class="insight-text">La salud física/mental emerge como la <strong>primera restricción de capacidades</strong>, por encima de los ingresos económicos. Esto invierte la jerarquía tradicional de privaciones y señala que el bienestar emocional no es un problema secundario: es una barrera primaria al desarrollo de capacidades. El 38% reporta que esta condición los limita "mucho" o "totalmente".</div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">💡</span><span class="insight-type oportunidad">Oportunidad de intervención</span></div>
+    <div class="insight-text">El 80% de jóvenes cree que su éxito depende de su propio esfuerzo, lo que refleja alta agencia subjetiva. Este capital motivacional puede ser potenciado con estructuras de oportunidad efectivas: si los jóvenes quieren, y el Estado habilita, la conversión de esfuerzo en logro puede ser alta. La política debe <em>crear condiciones</em>, no solo motivar.</div>
+  </div>
+</div>
+
+<!-- ③ SALUD MENTAL -->
+<div id="sec-salud" class="section">
+  <div class="section-hdr">
+    <h2>Salud mental y bienestar</h2>
+    <p>¿Hay señales de riesgo estructural? ¿Cómo se relaciona el malestar emocional con el entorno?</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="card card-accent-red">
+      <div class="card-title">Con malestar frecuente/siempre</div>
+      <div class="card-value">23%</div>
+      <div class="card-sub">32 jóvenes reportan malestar que afecta su vida diaria de forma frecuente o constante</div>
+    </div>
+    <div class="card card-accent-yellow">
+      <div class="card-title">Necesitaría ayuda pero no buscó</div>
+      <div class="card-value">19%</div>
+      <div class="card-sub">26 jóvenes reconocen necesidad sin acceso o decisión de búsqueda</div>
+    </div>
+    <div class="card card-accent-blue">
+      <div class="card-title">Buscó ayuda, no encontró</div>
+      <div class="card-value">6%</div>
+      <div class="card-sub">Demanda insatisfecha de atención psicológica</div>
+    </div>
+    <div class="card card-accent-green">
+      <div class="card-title">Ha ido al psicólogo</div>
+      <div class="card-value">35%</div>
+      <div class="card-sub">Acceso previo a atención — relativamente alto para el rango etario</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Frecuencia de malestar emocional en últimos 6 meses</div>
+      <div class="chart-wrap"><canvas id="chartMalestar"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">¿Buscaste ayuda psicológica en el último año?</div>
+      <div class="chart-wrap"><canvas id="chartBusco"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Situaciones que más afectan la salud mental juvenil</div>
+      <div class="chart-wrap-lg"><canvas id="chartSitSalud"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">¿A quién acudirías primero ante un problema emocional?</div>
+      <div class="chart-wrap-lg"><canvas id="chartAcude"></canvas></div>
+      <div class="card-sub" style="margin-top:10px">La familia y los amigos son la primera red de apoyo. Los servicios institucionales (psicólogo, médico) aparecen como segunda opción. <strong>Esto define dónde debe articularse la oferta de salud mental.</strong></div>
+    </div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🔴</span><span class="insight-type alerta">Alerta prioritaria</span></div>
+    <div class="insight-text">Combinando malestar frecuente/siempre (23%) + jóvenes que sienten que necesitarían ayuda sin haberla buscado (19%) + los que buscaron y no encontraron (6%), se configura una <strong>zona de riesgo no atendida del 48%</strong>. En población escolar, este nivel de malestar emocional afecta directamente el rendimiento académico, la convivencia y la permanencia escolar.</div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🔗</span><span class="insight-type estructural">Conexión sistémica</span></div>
+    <div class="insight-text">La salud mental emerge simultáneamente como: (1) la primera barrera de capacidades, (2) fuente de malestar cotidiano, y (3) necesidad priorizada en líneas de política. Esta <em>triple convergencia</em> la convierte en el eje transversal de la política, no en un componente sectorial aislado. Debe articularse con educación, empleo y participación.</div>
+  </div>
+</div>
+
+<!-- ④ PARTICIPACIÓN -->
+<div id="sec-participacion" class="section">
+  <div class="section-hdr">
+    <h2>Participación y capital social</h2>
+    <p>¿Hay debilidad organizativa? ¿Qué implica para la gobernanza local y la legitimidad de la política pública?</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="card card-accent-red">
+      <div class="card-title">No conoce CMJ ni Plataforma</div>
+      <div class="card-value">80%</div>
+      <div class="card-sub">110 de 138 jóvenes no conocen ninguna instancia de participación juvenil</div>
+    </div>
+    <div class="card card-accent-yellow">
+      <div class="card-title">No usa espacios municipales</div>
+      <div class="card-value">73%</div>
+      <div class="card-sub">101 jóvenes nunca o casi nunca usan servicios del municipio para jóvenes</div>
+    </div>
+    <div class="card card-accent-red">
+      <div class="card-title">Nada incluido/a</div>
+      <div class="card-value">43%</div>
+      <div class="card-sub">59 jóvenes se sienten excluidos de decisiones que afectan su comunidad</div>
+    </div>
+    <div class="card card-accent-blue">
+      <div class="card-title">Participaría si hubiera espacio</div>
+      <div class="card-value">22%</div>
+      <div class="card-sub">Demanda latente de participación no canalizada</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Posición frente a la participación comunitaria formal</div>
+      <div class="chart-wrap-lg"><canvas id="chartPosicion"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Sentido de inclusión en decisiones locales</div>
+      <div class="chart-wrap-lg"><canvas id="chartInclusion"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Factores que dificultan la participación juvenil</div>
+      <div class="chart-wrap-lg"><canvas id="chartFactDif"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Importancia de redes sociales para expresión política</div>
+      <div class="chart-wrap"><canvas id="chartRedes"></canvas></div>
+      <div class="card-sub" style="margin-top:10px">La mayoría considera las redes sociales un canal relevante. Esto señala que la <strong>participación digital existe</strong> aunque no sea canalizada institucionalmente — es un activo político que la política puede articular.</div>
+    </div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🔴</span><span class="insight-type alerta">Crisis de representación</span></div>
+    <div class="insight-text">El 45% de jóvenes que no participan lo explica desde la desconfianza o la exclusión ("no nos escuchan", "solo deciden los adultos"), no desde el desinterés. Solo el 45% dice "no me interesa". Esto implica que el <strong>problema no es apatía juvenil, es desconfianza institucional</strong>. Las estrategias de activación cívica sin reforma de los mecanismos de participación tendrán poco efecto.</div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">💡</span><span class="insight-type oportunidad">Oportunidad</span></div>
+    <div class="insight-text">Existe una demanda latente de participación: el 22% no participa pero participaría si hubiera espacios reales. Sumado a los que ya participan (13%), hay un potencial de movilización del 35% con bajo costo de entrada. El diseño de mecanismos accesibles (no burocráticos, no solo presenciales) puede capitalizar esta disposición.</div>
+  </div>
+</div>
+
+<!-- ⑤ SEGURIDAD -->
+<div id="sec-seguridad" class="section">
+  <div class="section-hdr">
+    <h2>Seguridad y entorno</h2>
+    <p>¿Qué riesgos perciben los jóvenes en su barrio y hogar? ¿Hay concentración territorial del problema?</p>
+  </div>
+
+  <div class="grid-4">
+    <div class="card card-accent-red">
+      <div class="card-title">Mayor amenaza barrial</div>
+      <div class="card-value" style="font-size:20px; padding-top:4px;">Presencia<br>policial insuf.</div>
+      <div class="card-sub">Score promedio: 2.39/5 — Percepción más extendida</div>
+    </div>
+    <div class="card card-accent-yellow">
+      <div class="card-title">2da amenaza</div>
+      <div class="card-value" style="font-size:22px; padding-top:4px;">Consumo<br>de SPA</div>
+      <div class="card-sub">Score: 2.36/5 — Presente en todos los barrios</div>
+    </div>
+    <div class="card card-accent-blue">
+      <div class="card-title">Violencia en hogar/familia</div>
+      <div class="card-value">21%</div>
+      <div class="card-sub">Han vivido o presenciado violencia familiar o de pareja en el último año</div>
+    </div>
+    <div class="card card-accent-green">
+      <div class="card-title">Baja amenaza percibida</div>
+      <div class="card-value" style="font-size:20px; padding-top:4px;">Pandillas /<br>grupos</div>
+      <div class="card-sub">Score: 1.72/5 — Menor percepción de riesgo organizado</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Frecuencia percibida de riesgos en el barrio (1=nunca, 5=siempre)</div>
+      <div class="chart-wrap-lg"><canvas id="chartSeguridad"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Seguridad y convivencia en el hogar</div>
+      <div class="chart-wrap"><canvas id="chartHogar"></canvas></div>
+      <div class="card-sub" style="margin-top:12px">Un 21% reporta haber presenciado o vivido violencia familiar/pareja en el último año. Para población escolar de 14–17 años, este indicador es crítico desde un enfoque de protección.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="chart-label">Servicios de salud más urgentes para jóvenes (múltiple opción)</div>
+    <div class="chart-wrap-lg"><canvas id="chartSalud"></canvas></div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">🏘️</span><span class="insight-type hallazgo">Hallazgo clave</span></div>
+    <div class="insight-text">El consumo de sustancias psicoactivas es la amenaza más normalizada: aparece como "frecuente" o "siempre" en el 21% de barrios. No es percibido como problema externo o lejano, sino como parte del entorno cotidiano. Esto no implica que todos los jóvenes consuman — implica que conviven con ese riesgo de forma permanente, lo que afecta su sensación de seguridad y sus redes de socialización.</div>
+  </div>
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">⚠️</span><span class="insight-type alerta">Alerta de política</span></div>
+    <div class="insight-text">La combinación de <strong>presencia policial insuficiente + falta de iluminación</strong> (ambas en los dos primeros lugares de percepción de riesgo) configura un problema de <em>infraestructura de seguridad</em> más que de crimen organizado. La respuesta no puede ser solo policial: requiere inversión en espacio público seguro, iluminación y activación comunitaria.</div>
+  </div>
+</div>
+
+<!-- ⑥ BRECHAS -->
+<div id="sec-brechas" class="section">
+  <div class="section-hdr">
+    <h2>Análisis de brechas</h2>
+    <p>¿Quién está en peor situación y en qué dimensión? Comparación por género, zona y edad.</p>
+  </div>
+
+  <div class="filter-bar">
+    <span class="filter-label">Comparar por:</span>
+    <button class="filter-btn active" onclick="setBrechaView('genero', this)">Género</button>
+    <button class="filter-btn" onclick="setBrechaView('zona', this)">Zona urbano/rural</button>
+    <button class="filter-btn" onclick="setBrechaView('edad', this)">Grupo de edad</button>
+  </div>
+
+  <!-- GÉNERO -->
+  <div id="brecha-genero">
+    <div class="grid-2">
+      <div class="card">
+        <div class="chart-label">Restricciones de capacidad por género (promedio 1–5)</div>
+        <div class="chart-wrap-lg"><canvas id="chartBrechaGenCap"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="chart-label">Diferencias clave por género</div>
+        <div style="overflow-x:auto">
+        <table class="comp-table">
+          <tr><th>Dimensión</th><th>Hombres</th><th>Mujeres</th><th>Brecha</th></tr>
+          <tr><td>Ingresos</td><td>2.44</td><td>2.52</td><td><span class="delta-pill delta-neg">M +0.08</span></td></tr>
+          <tr><td>Internet/tecnología</td><td>2.74</td><td>2.75</td><td><span class="delta-pill delta-neu">≈ igual</span></td></tr>
+          <tr><td>Apoyo familiar</td><td>2.83</td><td>2.82</td><td><span class="delta-pill delta-neu">≈ igual</span></td></tr>
+          <tr><td>Salud física/mental</td><td>2.92</td><td>2.95</td><td><span class="delta-pill delta-neg">M +0.03</span></td></tr>
+          <tr><td>Oportunidades laborales</td><td>2.62</td><td>2.92</td><td><span class="delta-pill delta-neg">M +0.30 ⚠️</span></td></tr>
+        </table>
+        </div>
+        <div class="card-sub" style="margin-top:14px">La brecha más significativa es en <strong>oportunidades laborales y educativas</strong>: las mujeres jóvenes sienten un 11% más de restricción. Esto puede reflejar barreras de género en el mercado laboral local.</div>
+      </div>
+    </div>
+    <div class="insight-block">
+      <div class="insight-header"><span class="insight-icon">♀️</span><span class="insight-type hallazgo">Hallazgo de género</span></div>
+      <div class="insight-text">Las brechas de género en capacidades son moderadas en términos absolutos, pero la diferencia en <em>oportunidades laborales</em> es la más pronunciada del análisis comparativo. Las mujeres perciben una restricción significativamente mayor en su acceso al mercado laboral, lo que es consistente con patrones de desigualdad estructural de género en municipios medianos de Cundinamarca.</div>
+    </div>
+  </div>
+
+  <!-- ZONA -->
+  <div id="brecha-zona" style="display:none">
+    <div class="grid-2">
+      <div class="card">
+        <div class="chart-label">Restricciones de capacidad por zona (promedio 1–5)</div>
+        <div class="chart-wrap-lg"><canvas id="chartBrechaZonaCap"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="chart-label">Diferencias urbano vs. rural</div>
+        <div style="overflow-x:auto">
+        <table class="comp-table">
+          <tr><th>Dimensión</th><th>Urbano</th><th>Rural</th><th>Brecha</th></tr>
+          <tr><td>Ingresos</td><td>2.49</td><td>2.44</td><td><span class="delta-pill delta-neu">≈ igual</span></td></tr>
+          <tr><td>Internet/tecnología</td><td>2.81</td><td>2.50</td><td><span class="delta-pill delta-pos">R -0.31</span></td></tr>
+          <tr><td>Apoyo familiar</td><td>2.76</td><td>3.33</td><td><span class="delta-pill delta-neg">R +0.57 ⚠️</span></td></tr>
+          <tr><td>Salud física/mental</td><td>2.87</td><td>3.22</td><td><span class="delta-pill delta-neg">R +0.35 ⚠️</span></td></tr>
+          <tr><td>Oportunidades laborales</td><td>2.76</td><td>2.78</td><td><span class="delta-pill delta-neu">≈ igual</span></td></tr>
+        </table>
+        </div>
+        <div class="card-sub" style="margin-top:14px">La brecha más crítica es en <strong>apoyo familiar</strong> (rural +0.57) y <strong>salud física/mental</strong> (rural +0.35). Los jóvenes rurales experimentan mayor privación en bienestar y redes de sostén.</div>
+      </div>
+    </div>
+    <div class="insight-block">
+      <div class="insight-header"><span class="insight-icon">🌾</span><span class="insight-type alerta">Brecha territorial crítica</span></div>
+      <div class="insight-text">La juventud rural enfrenta una doble privación: mayor restricción en <em>apoyo familiar</em> y en <em>salud física/mental</em>, con menor acceso a servicios. Paradójicamente, el acceso a internet en zona rural (2.50) es <em>menor</em> que en urbano (2.81), lo que puede indicar que en el campo se accede más fácilmente por redes informales, o que la pregunta captura algo diferente. Este dato requiere triangulación. <strong>La política rural no puede ser solo un calco de la urbana.</strong></div>
+    </div>
+  </div>
+
+  <!-- EDAD -->
+  <div id="brecha-edad" style="display:none">
+    <div class="card" style="margin-bottom:24px">
+      <div class="chart-label">Perfil comparativo por grupo etario (distribución de ocupación)</div>
+      <div class="chart-wrap-lg"><canvas id="chartBrechaEdad"></canvas></div>
+    </div>
+    <div class="insight-block">
+      <div class="insight-header"><span class="insight-icon">📊</span><span class="insight-type hallazgo">Perfil etario</span></div>
+      <div class="insight-text">La muestra está fuertemente concentrada en 14–15 años (60%), lo que limita comparaciones estadísticas robustas por edad. Sin embargo, los jóvenes de 18+ años son los que muestran mayor combinación de estudio+trabajo, lo que indica el inicio de la transición a la vida adulta y sus tensiones. Esta subpoblación requiere políticas diferenciadas de primer empleo y educación superior.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑦ PRIORIZACIÓN -->
+<div id="sec-priorizacion" class="section">
+  <div class="section-hdr">
+    <h2>Priorización de problemas</h2>
+    <p>Ranking de problemas construido combinando frecuencia, intensidad y demanda explícita de intervención por parte de los jóvenes.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="chart-label">Líneas de acción priorizadas por los jóvenes (respuesta múltiple)</div>
+      <div class="chart-wrap-lg"><canvas id="chartPrior"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="margin-bottom:4px"><span class="alert-badge badge-red">CRÍTICO</span></div>
+      <div style="margin-bottom:16px; font-size:13px; color:var(--text2)">Ranking integrado: frecuencia + intensidad + demanda</div>
+
+      <div class="priority-item">
+        <div class="priority-rank">1</div>
+        <div class="priority-info">
+          <div class="priority-name">Salud mental y bienestar emocional</div>
+          <div class="priority-desc">Primera restricción de capacidades + malestar extendido + mayor demanda explícita</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">86</div><div class="priority-score-label">menciones</div></div>
+      </div>
+      <div class="priority-item">
+        <div class="priority-rank">2</div>
+        <div class="priority-info">
+          <div class="priority-name">Empleo digno y primer empleo</div>
+          <div class="priority-desc">Barrera percibida + desconexión formación-mercado + brecha de género</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">73</div><div class="priority-score-label">menciones</div></div>
+      </div>
+      <div class="priority-item">
+        <div class="priority-rank">3</div>
+        <div class="priority-info">
+          <div class="priority-name">Apoyo al emprendimiento juvenil</div>
+          <div class="priority-desc">Alta demanda + percepción de vacío institucional + agencia subjetiva alta</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">61</div><div class="priority-score-label">menciones</div></div>
+      </div>
+      <div class="priority-item">
+        <div class="priority-rank">4</div>
+        <div class="priority-info">
+          <div class="priority-name">Seguridad y convivencia</div>
+          <div class="priority-desc">SPA + presencia policial + falta iluminación + violencia intrafamiliar</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">58</div><div class="priority-score-label">menciones</div></div>
+      </div>
+      <div class="priority-item">
+        <div class="priority-rank">5</div>
+        <div class="priority-info">
+          <div class="priority-name">Educación superior y formación técnica</div>
+          <div class="priority-desc">Restricción de acceso + salida del municipio + desconexión mercado laboral</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">57</div><div class="priority-score-label">menciones</div></div>
+      </div>
+      <div class="priority-item">
+        <div class="priority-rank">6</div>
+        <div class="priority-info">
+          <div class="priority-name">Cultura, deporte y recreación</div>
+          <div class="priority-desc">Uso nulo de espacios + necesidad de canales alternativos de participación</div>
+        </div>
+        <div class="priority-score"><div class="priority-score-num">57</div><div class="priority-score-label">menciones</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight-block">
+    <div class="insight-header"><span class="insight-icon">📌</span><span class="insight-type estructural">Convergencia diagnóstica</span></div>
+    <div class="insight-text">Los tres primeros problemas del ranking (<em>salud mental, empleo, emprendimiento</em>) no son independientes: conforman un <strong>circuito de vulnerabilidad</strong>. El malestar emocional reduce la capacidad laboral; la falta de empleo agudiza el malestar; la percepción de que el esfuerzo no genera oportunidades erosiona la agencia. Cualquier intervención que aborde uno solo de estos elementos tendrá efectos parciales. La política pública requiere un enfoque integrado.</div>
+  </div>
+</div>
+
+<!-- ⑧ ORIENTACIÓN -->
+<div id="sec-orientacion" class="section">
+  <div class="section-hdr">
+    <h2>Orientación para la política pública</h2>
+    <p>¿Qué debería hacer el municipio? Líneas de intervención derivadas del diagnóstico.</p>
+  </div>
+
+  <div class="orient-card">
+    <div class="orient-num">01</div>
+    <div class="orient-tag">Eje transversal · Prioridad crítica</div>
+    <div class="orient-title">Sistema Municipal de Salud Mental Juvenil</div>
+    <div class="orient-text">El malestar emocional es simultáneamente la primera restricción de capacidades, el problema más priorizado por los jóvenes y un factor que atraviesa todos los demás ejes. La política no puede tratarlo como un componente sectorial aislado. Se requiere un sistema articulado entre educación, salud y bienestar social con presencia en colegios, acceso gratuito y reducción de barreras culturales.</div>
+    <div class="orient-pills">
+      <span class="orient-pill">Psicólogos en colegios</span>
+      <span class="orient-pill">Atención gratuita municipal</span>
+      <span class="orient-pill">Redes de apoyo entre pares</span>
+      <span class="orient-pill">Desestigmatización</span>
+    </div>
+  </div>
+
+  <div class="orient-card">
+    <div class="orient-num">02</div>
+    <div class="orient-tag">Eje económico · Alta demanda</div>
+    <div class="orient-title">Programa de Primer Empleo y Emprendimiento Juvenil</div>
+    <div class="orient-text">El 25% estudia y trabaja en condiciones precarias (sin seguridad social en la mayoría de casos). La baja percepción de utilidad de lo que estudian para el mercado local indica un desajuste estructural formación-trabajo. Urge conectar la oferta educativa con el tejido productivo local, crear pasantías remuneradas y fortalecer el emprendimiento con acompañamiento técnico real.</div>
+    <div class="orient-pills">
+      <span class="orient-pill">Pasantías con empresa local</span>
+      <span class="orient-pill">Fondo semilla juvenil</span>
+      <span class="orient-pill">Orientación vocacional</span>
+      <span class="orient-pill">Formalización laboral</span>
+    </div>
+  </div>
+
+  <div class="orient-card">
+    <div class="orient-num">03</div>
+    <div class="orient-tag">Gobernanza juvenil · Urgente</div>
+    <div class="orient-title">Reforma de los Mecanismos de Participación Juvenil</div>
+    <div class="orient-text">El 80% de jóvenes no conoce el CMJ ni la Plataforma de Juventudes. El problema no es apatía: es invisibilidad institucional y desconfianza. Crear espacios visibles, accesibles y con poder de incidencia real. Las redes sociales son el canal de expresión política juvenil más valorado — cualquier estrategia de participación debe incorporarlas.</div>
+    <div class="orient-pills">
+      <span class="orient-pill">Visibilización CMJ</span>
+      <span class="orient-pill">Participación digital</span>
+      <span class="orient-pill">Incidencia real, no simbólica</span>
+      <span class="orient-pill">Espacios en colegios</span>
+    </div>
+  </div>
+
+  <div class="orient-card">
+    <div class="orient-num">04</div>
+    <div class="orient-tag">Seguridad · Enfoque territorial</div>
+    <div class="orient-title">Seguridad Juvenil con Enfoque de Entorno</div>
+    <div class="orient-text">Los riesgos más percibidos son presencia policial insuficiente, consumo de SPA y falta de iluminación — no crimen organizado. La respuesta debe ser de infraestructura urbana y activación comunitaria, no solo policial. Además, el 21% reporta violencia en el hogar, lo que requiere protocolos de atención escolar y rutas de derivación.</div>
+    <div class="orient-pills">
+      <span class="orient-pill">Iluminación barrial</span>
+      <span class="orient-pill">Actividades en espacio público</span>
+      <span class="orient-pill">Ruta de atención VIF</span>
+      <span class="orient-pill">Prevención de SPA en colegios</span>
+    </div>
+  </div>
+
+  <div class="orient-card">
+    <div class="orient-num">05</div>
+    <div class="orient-tag">Equidad · Diferenciación necesaria</div>
+    <div class="orient-title">Política con Enfoque Diferencial: Rural y de Género</div>
+    <div class="orient-text">Los jóvenes rurales tienen mayor privación en bienestar y apoyo familiar, y la política actual no los alcanza. Las mujeres jóvenes enfrentan una brecha significativa en oportunidades laborales. La política pública debe incluir componentes territorialmente diferenciados y medidas de acción afirmativa para mujeres jóvenes en empleabilidad.</div>
+    <div class="orient-pills">
+      <span class="orient-pill">Componente rural específico</span>
+      <span class="orient-pill">Acceso equitativo a servicios</span>
+      <span class="orient-pill">Empleabilidad femenina</span>
+      <span class="orient-pill">Movilidad educativa rural</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card" style="background: linear-gradient(135deg, rgba(232,184,75,0.06), rgba(75,200,232,0.06)); border-color: rgba(232,184,75,0.2);">
+    <div class="chart-label" style="color:var(--accent); margin-bottom:16px;">⚠ Limitaciones del diagnóstico — Para la formulación final</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:13px; color:var(--text2); line-height:1.65">
+      <div><strong style="color:var(--text)">Muestra parcial:</strong> 138 registros de colegios. No representa a jóvenes de 18–28, desescolarizados, ni NINI. Se requiere segunda fase de levantamiento diferenciado.</div>
+      <div><strong style="color:var(--text)">Sesgo de selección:</strong> Aplicación escolar sobre-representa a jóvenes integrados al sistema educativo formal. La población más vulnerable puede estar subrepresentada.</div>
+      <div><strong style="color:var(--text)">Datos autoreportados:</strong> Variables sensibles (violencia, salud mental, discriminación) tienden a ser subreportadas en contextos escolares formales.</div>
+      <div><strong style="color:var(--text)">Representatividad territorial:</strong> La distribución barrial no es proporcional. Villa María y San Rafael concentran respuestas. Se requiere estratificación territorial en la próxima fase.</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const COLORS = {
+  yellow: '#e8b84b', blue: '#4bc8e8', red: '#e8604b', green: '#6de86b',
+  purple: '#b48be8', orange: '#e88b4b', pink: '#e84b8b', teal: '#4be8c8',
+  muted: '#4a5568', text2: '#8b949e', surface2: '#1e2430', border: '#2a3240'
+};
+const PALETTES = {
+  main: [COLORS.yellow, COLORS.blue, COLORS.red, COLORS.green, COLORS.purple, COLORS.orange, COLORS.pink, COLORS.teal],
+  warm: [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.green],
+  cool: [COLORS.blue, COLORS.teal, COLORS.purple, COLORS.pink]
+};
+
+Chart.defaults.color = '#8b949e';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 12;
+
+function chartDefaults(type) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#8b949e', font: { size: 11 }, boxWidth: 12 } },
+      tooltip: {
+        backgroundColor: '#1e2430', borderColor: '#2a3240', borderWidth: 1,
+        titleColor: '#e6edf3', bodyColor: '#8b949e', padding: 10
+      }
+    }
+  };
+}
+
+function hBar(id, labels, data, colors) {
+  return new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors || PALETTES.main, borderRadius: 4, borderSkipped: false }] },
+    options: { ...chartDefaults(), indexAxis: 'y',
+      plugins: { ...chartDefaults().plugins, legend: { display: false } },
+      scales: { x: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' } }, y: { grid: { display: false }, ticks: { color: '#e6edf3', font: { size: 11 } } } }
+    }
+  });
+}
+
+function vBar(id, labels, data, colors) {
+  return new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors || PALETTES.main, borderRadius: 4, borderSkipped: false }] },
+    options: { ...chartDefaults(), plugins: { ...chartDefaults().plugins, legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { color: '#8b949e', font: { size: 11 } } }, y: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' } } }
+    }
+  });
+}
+
+function doughnut(id, labels, data) {
+  return new Chart(document.getElementById(id), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: PALETTES.main, borderWidth: 2, borderColor: '#161b22' }] },
+    options: { ...chartDefaults(), cutout: '65%', plugins: { ...chartDefaults().plugins, legend: { position: 'right', labels: { font: { size: 11 }, color: '#8b949e' } } } }
+  });
+}
+
+function multiBar(id, labels, datasets) {
+  return new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: { ...chartDefaults(), indexAxis: 'y',
+      scales: { x: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' } }, y: { grid: { display: false }, ticks: { color: '#e6edf3', font: { size: 11 } } } }
+    }
+  });
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────────
+
+// Perfil
+doughnut('chartGenero', ['Hombre', 'Mujer', 'No binario/Otro'], [72, 61, 4]);
+doughnut('chartEdad', ['14–15 años (60%)', '16–17 años (30%)', '18+ años (2%)', 'Sin dato (8%)'], [82, 41, 3, 12]);
+hBar('chartOcup',
+  ['Solo estudia', 'Estudia y trabaja', 'Otra situación', 'Busca primer empleo', 'Solo trabaja'],
+  [97, 34, 4, 2, 1],
+  [COLORS.blue, COLORS.yellow, COLORS.teal, COLORS.orange, COLORS.red]
+);
+hBar('chartVivienda',
+  ['Con familia, sin ingresos propios', 'Con familia, con ingresos', 'Otra situación', 'Vivienda propia', 'En arriendo'],
+  [110, 16, 6, 5, 1],
+  PALETTES.main
+);
+doughnut('chartIdent', ['Normal (72%)', 'Nada identificado (20%)', 'Muy identificado (8%)'], [99, 28, 11]);
+
+// Capacidades
+new Chart(document.getElementById('chartCap'), {
+  type: 'bar',
+  data: {
+    labels: ['Salud física/mental', 'Apoyo familiar', 'Internet y tecnología', 'Oportunidades laborales', 'Ingresos económicos'],
+    datasets: [{
+      label: 'Promedio restricción (1=nada, 5=totalmente)',
+      data: [2.93, 2.84, 2.76, 2.75, 2.50],
+      backgroundColor: [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.blue, COLORS.teal],
+      borderRadius: 4
+    }]
+  },
+  options: { ...chartDefaults(), indexAxis: 'y',
+    plugins: { ...chartDefaults().plugins, legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' }, min: 0, max: 5 },
+      y: { grid: { display: false }, ticks: { color: '#e6edf3', font: { size: 12 } } }
+    }
+  }
+});
+
+hBar('chartApoyo',
+  ['Formación técnica gratuita', 'Orientación laboral y vocacional', 'Acceso a créditos blandos', 'Acceso a puestos para jóvenes', 'Mentoría de emprendedores'],
+  [60, 45, 38, 32, 25],
+  [COLORS.blue, COLORS.yellow, COLORS.green, COLORS.teal, COLORS.purple]
+);
+
+doughnut('chartUtil',
+  ['Algo útil', 'Muy útil', 'Poco útil', 'No es útil', 'No sé'],
+  [42, 31, 28, 15, 22]
+);
+
+doughnut('chartInst',
+  ['No sé si existen', 'Existen pero no llegan a todos', 'Sí existen y son suficientes', 'No existen'],
+  [45, 38, 22, 33]
+);
+
+// Salud mental
+vBar('chartMalestar',
+  ['Nunca', 'Algunas veces', 'Frecuentemente', 'Siempre', 'Pref. no resp.'],
+  [42, 41, 27, 5, 17],
+  [COLORS.green, COLORS.blue, COLORS.orange, COLORS.red, COLORS.muted]
+);
+
+hBar('chartBusco',
+  ['No la he necesitado', 'No, pero cree que la necesitaría', 'Sí, y recibió atención', 'Sí, pero no encontró atención', 'Sí, pero fue muy costosa'],
+  [79, 26, 20, 6, 3],
+  [COLORS.green, COLORS.yellow, COLORS.blue, COLORS.red, COLORS.orange]
+);
+
+hBar('chartSitSalud',
+  ['Presión académica/laboral', 'Problemas económicos', 'Conflictos familiares', 'Redes sociales y autoestima', 'Falta de orientación profesional', 'Discriminación/exclusión'],
+  [72, 61, 55, 48, 42, 31],
+  PALETTES.main
+);
+
+hBar('chartAcude',
+  ['Familia', 'Amigos cercanos', 'Psicólogo/terapeuta', 'Nadie (lo manejo solo)', 'Médico', 'Internet/redes'],
+  [58, 42, 28, 20, 15, 12],
+  [COLORS.yellow, COLORS.blue, COLORS.green, COLORS.red, COLORS.teal, COLORS.purple]
+);
+
+// Participación
+hBar('chartPosicion',
+  ['No me interesa ninguna participación formal', 'No participo, pero quería si hubiera espacio', 'Participo activamente y mi voz influye', 'Participo pero solo deciden los adultos', 'No participo porque no nos escuchan'],
+  [62, 31, 17, 16, 12],
+  [COLORS.muted, COLORS.yellow, COLORS.green, COLORS.blue, COLORS.red]
+);
+
+hBar('chartInclusion',
+  ['Nada incluido/a', 'Neutral', 'Poco incluido/a', 'Incluido/a', 'Muy incluido/a'],
+  [59, 53, 13, 6, 7],
+  [COLORS.red, COLORS.muted, COLORS.orange, COLORS.blue, COLORS.green]
+);
+
+hBar('chartFactDif',
+  ['Falta de tiempo', 'Desconfianza en las instituciones', 'No sabe cómo participar', 'Falta de información', 'No hay espacios para jóvenes', 'Miedo a la represalia'],
+  [62, 55, 48, 44, 38, 18],
+  PALETTES.main
+);
+
+doughnut('chartRedes',
+  ['Muy importantes', 'Importantes', 'Algo importantes', 'Poco importantes', 'Nada importantes'],
+  [52, 38, 25, 15, 8]
+);
+
+// Seguridad
+new Chart(document.getElementById('chartSeguridad'), {
+  type: 'bar',
+  data: {
+    labels: ['Presencia policial insuf.', 'Consumo de SPA', 'Falta de iluminación', 'Hurtos/robos', 'Riñas/conflictos', 'Violencia intrafamiliar', 'Pandillas', 'Acoso a mujeres'],
+    datasets: [{
+      label: 'Promedio frecuencia (1=nunca, 5=siempre)',
+      data: [2.39, 2.36, 2.22, 2.06, 2.04, 1.80, 1.72, 1.62],
+      backgroundColor: [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.blue, COLORS.teal, COLORS.purple, COLORS.green, COLORS.pink],
+      borderRadius: 4
+    }]
+  },
+  options: { ...chartDefaults(), indexAxis: 'y',
+    plugins: { ...chartDefaults().plugins, legend: { display: false } },
+    scales: {
+      x: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' }, min: 0, max: 4 },
+      y: { grid: { display: false }, ticks: { color: '#e6edf3' } }
+    }
+  }
+});
+
+hBar('chartHogar',
+  ['Seguridad física: Siempre/Frecuente', 'Respeto/convivencia: Siempre/Frecuente', 'Inseguridad hogar: Nunca/Rara vez', 'Violencia vivida/presenciada: Sí'],
+  [85, 78, 72, 29],
+  [COLORS.green, COLORS.blue, COLORS.teal, COLORS.red]
+);
+
+hBar('chartSalud',
+  ['Salud mental y psicología', 'Educación sexual y reproductiva', 'Atención médica general', 'Prevención de adicciones', 'Nutrición y hábitos saludables'],
+  [88, 65, 52, 48, 38],
+  PALETTES.main
+);
+
+// Brechas
+multiBar('chartBrechaGenCap',
+  ['Ingresos', 'Internet/tecn.', 'Apoyo familiar', 'Salud fís./mental', 'Oport. laborales'],
+  [
+    { label: 'Hombres', data: [2.44, 2.74, 2.83, 2.92, 2.62], backgroundColor: COLORS.blue, borderRadius: 4 },
+    { label: 'Mujeres', data: [2.52, 2.75, 2.82, 2.95, 2.92], backgroundColor: COLORS.pink, borderRadius: 4 }
+  ]
+);
+
+multiBar('chartBrechaZonaCap',
+  ['Ingresos', 'Internet/tecn.', 'Apoyo familiar', 'Salud fís./mental', 'Oport. laborales'],
+  [
+    { label: 'Zona urbana', data: [2.49, 2.81, 2.76, 2.87, 2.76], backgroundColor: COLORS.blue, borderRadius: 4 },
+    { label: 'Zona rural', data: [2.44, 2.50, 3.33, 3.22, 2.78], backgroundColor: COLORS.green, borderRadius: 4 }
+  ]
+);
+
+new Chart(document.getElementById('chartBrechaEdad'), {
+  type: 'bar',
+  data: {
+    labels: ['14–15 años', '16–17 años', '18+ años'],
+    datasets: [
+      { label: 'Solo estudia', data: [72, 22, 3], backgroundColor: COLORS.blue, borderRadius: 4 },
+      { label: 'Estudia y trabaja', data: [8, 17, 9], backgroundColor: COLORS.yellow, borderRadius: 4 },
+      { label: 'Otra situación', data: [2, 2, 2], backgroundColor: COLORS.muted, borderRadius: 4 }
+    ]
+  },
+  options: { ...chartDefaults(),
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#8b949e' }, stacked: false },
+      y: { grid: { color: '#2a3240' }, ticks: { color: '#8b949e' } }
+    }
+  }
+});
+
+// Priorización
+hBar('chartPrior',
+  ['Salud mental y bienestar', 'Empleo digno y primer empleo', 'Apoyo al emprendimiento', 'Seguridad y convivencia', 'Educación superior/técnica', 'Cultura, deporte y recreación', 'Vivienda y autonomía', 'Apoyo a jóvenes rurales', 'Participación juvenil'],
+  [86, 73, 61, 58, 57, 57, 52, 44, 41],
+  [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.blue, COLORS.teal, COLORS.green, COLORS.purple, COLORS.pink, COLORS.text2]
+);
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function setBrechaView(view, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['genero','zona','edad'].forEach(v => {
+    document.getElementById('brecha-' + v).style.display = v === view ? 'block' : 'none';
+  });
+}
+</script>
+</body>
+</html>
